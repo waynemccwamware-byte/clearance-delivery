@@ -236,6 +236,35 @@ canvas#pad{ display:block; width:100%; height:400px; touch-action:none; -webkit-
 .rbx-flag{ margin-left:8px; font-size:11px !important; padding:3px 9px !important; vertical-align:middle; }
 .rbx-note{ color:var(--teal); }
 /* GGP-READBACK CSS END */
+  /* ==== §3d Step cards: App Conventions, 01-Dec-2026. Keep last in this style block. ====
+     No outer box; circled number beside the title; card body uses the full width; little air. */
+  @media screen{
+    body{ padding-top:6px; }
+    .purpose-line{ margin-bottom:8px; }
+    .panel{ display:flex; flex-direction:column; gap:8px; }
+    .step{ display:block; position:relative; padding:10px 12px; background:var(--bg-panel);
+      border:1px solid var(--bezel-hi); border-radius:10px;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.03), 0 6px 18px rgba(0,0,0,0.25); }
+    .step-num{ flex:none; width:22px; height:22px; margin:0; padding:0; background:none; display:inline-flex; align-items:center; justify-content:center;
+      font:500 11px 'IBM Plex Mono', monospace; color:var(--amber); border:1px solid var(--amber-dim); border-radius:50%; }
+    .step-head{ display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; margin-bottom:4px; }
+    .step-head h2{ margin:0; }
+    .step-sub{ font-size:11.5px; font-weight:400; color:var(--text-muted); }
+    /* older markup (number before .step-body): pin the number beside the title */
+    .step > .step-num{ position:absolute; left:12px; top:10px; }
+    .step > .step-num + .step-body > h2:first-of-type,
+    .step > .step-num + .step-body > .sec-head{ padding-left:30px; padding-top:2px; min-height:22px; }
+  }
+  @media screen and (max-width:560px){
+    body{ padding-top:20px; }   /* iPhone status-bar fade grays a title at 12 px (Control Panel v1.39, Weather v0.23) */
+    .step{ padding:8px 10px; }
+    .step > .step-num{ left:10px; top:8px; }
+  }
+  .step-title{ font-size:13.5px; }
+  .step-sub{ margin-left:0; text-align:left; }
+  label.f, div.f, .slider span:first-child{ font-size:11.5px; text-transform:none; letter-spacing:0; }
+  .radio .lbl{ font-size:11px; text-transform:none; letter-spacing:0; }
+  /* ==== end §3d ==== */
 </style>
 <!-- GGP-FOOTER-CSS START v1.16 · 25-Nov-2026 · shared footer styles + language core, App Conventions §5b · master: Control Panel repo tools/ggp-footer -->
 <script>
@@ -402,7 +431,7 @@ canvas#pad{ display:block; width:100%; height:400px; touch-action:none; -webkit-
 
   <div class="title-row">
     <h1>Clearance Delivery Trainer</h1>
-    <span class="ver mono">v0.38</span>
+    <span class="ver mono">v0.39</span>
   </div>
   <p class="purpose-line"><span class="purpose-label">Purpose:</span> Call Clearance Delivery, copy your IFR clearance in CRAFT shorthand, and read it back. Routes come from the FAA preferred-route and TEC database, plus real recent ATC clearances.</p>
 
@@ -519,8 +548,8 @@ canvas#pad{ display:block; width:100%; height:400px; touch-action:none; -webkit-
         <button class="btn" id="btnRoute" type="button" disabled>Request full route</button>
         <button class="btn" id="btnNew" type="button">New clearance</button>
       </div>
-      <div class="script" id="pilotScript"><span class="who">YOU SAY</span><span id="pilotLine"></span></div>
-      <div class="script atc hidden" id="atcBox"><span class="who">CLEARANCE DELIVERY</span><span id="atcLine"></span></div>
+      <div class="script" id="pilotScript"><span class="who">You say</span><span id="pilotLine"></span></div>
+      <div class="script atc hidden" id="atcBox"><span class="who">Clearance Delivery</span><span id="atcLine"></span></div>
     </div>
 
     <!-- 3. Copy -->
