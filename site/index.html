@@ -1,7 +1,9 @@
 <!DOCTYPE html>
+<!-- Clearance Delivery v0.44 (12/13-Dec-2026, via Netlify preview; App Conventions §3j, Wayne): Departure and Destination are the GeezerGeek Pilot shared airport field (ggp-airport.js from the Control Panel): an airport code or name, one list, as in every app (no AFAC airstrips). Frequencies and names still come from the bundled airport data. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script src="https://geezer-geek-pilot-control-panel.netlify.app/ggp-airport.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Clearance Delivery Trainer</title>
@@ -466,7 +468,7 @@ html body{ padding-left:max(12px, env(safe-area-inset-left)); padding-right:max(
   <div class="ggp-nav-row"><nav id="ggpNav" class="ggp-nav" aria-label="GeezerGeek Pilot apps"></nav></div>
   <div class="title-row">
     <h1>Clearance Delivery Trainer</h1>
-    <span class="ver mono">v0.43</span>
+    <span class="ver mono">v0.44</span>
   </div>
   <p class="purpose-line"><span class="purpose-label">Purpose:</span> Call Clearance Delivery, copy your IFR clearance in CRAFT shorthand, and read it back. Routes come from the FAA preferred-route and TEC database, plus real recent ATC clearances.</p>
 
@@ -2537,8 +2539,18 @@ function onAirportsChanged(){
   if (depDirty){ depDirty = false; fillDepDetails(true); }
   resetCall(); savePrefs();
 }
-$('dep').addEventListener('input', () => { depDirty = true; clearTimeout(apTimer); apTimer = setTimeout(onAirportsChanged, 300); });
-$('dest').addEventListener('input', () => { clearTimeout(apTimer); apTimer = setTimeout(onAirportsChanged, 300); });
+// v0.44 (App Conventions §3j, Wayne 13-Dec-2026): Departure and Destination are the GeezerGeek Pilot shared airport field
+// (ggp-airport.js from the Control Panel): code or name, one list, as in every app; the airport changes on a pick, Enter or
+// leaving the field. No AFAC airstrips (no clearances there). Without the shared field (offline?), the plain field as before.
+if (window.GGPAirport){
+  GGPAirport.attach($('dep'), { label: 'Departure airport', placeholder: $('dep').placeholder || 'KSBA', afac: false, get: () => $('dep').value,
+    set: code => { $('dep').value = code; depDirty = true; clearTimeout(apTimer); onAirportsChanged(); } });
+  GGPAirport.attach($('dest'), { label: 'Destination airport', placeholder: $('dest').placeholder || 'KSBP', afac: false, get: () => $('dest').value,
+    set: code => { $('dest').value = code; clearTimeout(apTimer); onAirportsChanged(); } });
+} else {
+  $('dep').addEventListener('input', () => { depDirty = true; clearTimeout(apTimer); apTimer = setTimeout(onAirportsChanged, 300); });
+  $('dest').addEventListener('input', () => { clearTimeout(apTimer); apTimer = setTimeout(onAirportsChanged, 300); });
+}
 $('swapBtn').addEventListener('click', () => {   // v0.31: reverse the pair; departure details refill for the new departure
   const d = $('dep').value; $('dep').value = $('dest').value; $('dest').value = d;
   clearTimeout(apTimer); depDirty = true; onAirportsChanged();
