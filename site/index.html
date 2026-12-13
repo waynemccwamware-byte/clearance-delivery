@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<!-- Clearance Delivery v0.44 (12-Dec-2026, via Netlify preview; App Conventions §3j, Wayne): Departure and Destination also take an airport name or city (3+ letters): a list of matches from the bundled airport data (ICAO airports first), pick one to fill in its code. Codes as before. -->
+<!-- Clearance Delivery v0.44 (12/13-Dec-2026, via Netlify preview; App Conventions §3j, Wayne): Departure and Destination are the GeezerGeek Pilot shared airport field (ggp-airport.js from the Control Panel): an airport code or name, one list, as in every app (no AFAC airstrips). Frequencies and names still come from the bundled airport data. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script src="https://geezer-geek-pilot-control-panel.netlify.app/ggp-airport.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Clearance Delivery Trainer</title>
@@ -115,16 +116,6 @@ input.t:focus, select.t:focus, textarea.t:focus{ outline:none; border-color:var(
 textarea.t{ resize:vertical; min-height:0; }
 .apname{ font:400 11.5px 'IBM Plex Sans', sans-serif; color:var(--teal); text-transform:none; letter-spacing:0; min-height:15px; }
 .apname.warn{ color:var(--alert); }
-/* v0.44 (App Conventions §3j): name search under Departure / Destination */
-label.f.aps{ position:relative; }
-.apsug{ position:absolute; left:0; right:0; top:100%; z-index:30; margin-top:2px; background:var(--bg-panel); border:1px solid var(--amber);
-  border-radius:6px; max-height:260px; overflow:auto; text-transform:none; letter-spacing:0; box-shadow:0 6px 18px rgba(0,0,0,.45); }
-.apsug:empty{ display:none; }
-.apsug div{ padding:7px 9px; cursor:pointer; font:400 13px 'IBM Plex Sans', sans-serif; color:var(--text-primary); border-bottom:1px solid var(--bezel); }
-.apsug div:last-child{ border-bottom:0; }
-.apsug div:hover, .apsug div.on{ background:rgba(245,166,35,.15); }
-.apsug b{ font:600 13px 'IBM Plex Mono', monospace; color:var(--amber); margin-right:8px; }
-.apsug small{ color:var(--text-muted); }
 .hint{ font-size:11.5px; color:var(--text-muted); line-height:1.4; margin-top:4px; }
 .warn{ color:var(--alert); }
 .route-chip{ font:500 12.5px 'IBM Plex Mono', monospace; color:var(--teal); word-break:break-word; }
@@ -490,7 +481,7 @@ html body{ padding-left:max(12px, env(safe-area-inset-left)); padding-right:max(
         <label class="f">Tail number<input class="t" id="tail" value="N211WP" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <label class="f">Callsign prefix (spoken)<input class="t" id="prefix" value="Diamond" autocomplete="off" spellcheck="false" placeholder="e.g. Diamond, Skyhawk"></label>
         <div class="full pair">
-          <label class="f aps">Departure<input class="t" id="dep" value="KSBA" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="apname" id="depName"></span><div class="apsug" id="depSug" role="listbox"></div></label>
+          <label class="f">Departure<input class="t" id="dep" value="KSBA" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="apname" id="depName"></span></label>
           <div class="swap-field">
             <button type="button" class="swap-btn" id="swapBtn" title="Swap departure and destination" aria-label="Swap departure and destination">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -501,7 +492,7 @@ html body{ padding-left:max(12px, env(safe-area-inset-left)); padding-right:max(
               </svg>
             </button>
           </div>
-          <label class="f aps">Destination<input class="t" id="dest" value="KSBP" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="apname" id="destName"></span><div class="apsug" id="destSug" role="listbox"></div></label>
+          <label class="f">Destination<input class="t" id="dest" value="KSBP" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="apname" id="destName"></span></label>
         </div>
         <div class="f full" role="radiogroup" aria-label="Aircraft (TEC class)">Aircraft (TEC class)
           <div class="cls-radios" id="clsRadios"></div>
@@ -995,7 +986,7 @@ const destK = () => findAirport($('dest').value);
 function showApNames(){
   const set = (el, k, raw) => {
     if (!raw.trim()){ el.textContent = ''; el.className = 'apname'; return; }
-    if (!k){ el.textContent = 'Not found — check the ident, or type a name and pick from the list'; el.className = 'apname warn'; return; }
+    if (!k){ el.textContent = 'Not found — check the ident'; el.className = 'apname warn'; return; }
     const a = AP[k];
     el.textContent = `${k}${a.f && a.f !== k ? ' / ' + a.f : ''} · ${a.n}${a.c ? ', ' + a.c : ''}`; el.className = 'apname';
   };
@@ -2548,37 +2539,18 @@ function onAirportsChanged(){
   if (depDirty){ depDirty = false; fillDepDetails(true); }
   resetCall(); savePrefs();
 }
-$('dep').addEventListener('input', () => { depDirty = true; clearTimeout(apTimer); apTimer = setTimeout(onAirportsChanged, 300); });
-$('dest').addEventListener('input', () => { clearTimeout(apTimer); apTimer = setTimeout(onAirportsChanged, 300); });
-// v0.44 (App Conventions §3j, Wayne): type a name or city ("oceano", "loreto", "santa barbara") and pick the airport;
-// codes work as before (ICAO, FAA, private fields). Bundled airport list only: no new service.
-(function nameSearch(){
-  const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-  let IX = null;
-  const index = () => IX || (IX = Object.keys(AP).map(k => ({ k, t: fold(AP[k].n + ' ' + (AP[k].c || '') + ' ' + (AP[k].f || '')), r: /^[A-Z]{4}$/.test(k) ? 0 : 1 })));
-  [['dep', 'depSug'], ['dest', 'destSug']].forEach(([fid, sid]) => {
-    const inp = $(fid), box = $(sid); let on = -1, rows = [];
-    const close = () => { box.innerHTML = ''; on = -1; rows = []; };
-    const pick = k => { inp.value = k; close(); inp.dispatchEvent(new Event('input')); };
-    const draw = () => { box.innerHTML = rows.map((k, i) => { const a = AP[k];
-      return `<div role="option" data-k="${k}" class="${i === on ? 'on' : ''}"><b>${k}</b>${esc(a.n)}${a.c ? ` <small>${esc(a.c)}</small>` : ''}</div>`; }).join(''); };
-    inp.addEventListener('input', () => {
-      const raw = inp.value.trim(), q = fold(raw);
-      if (q.length < 3 || findAirport(raw)) { close(); return; }
-      const words = q.split(/\s+/).filter(Boolean);
-      rows = index().filter(x => words.every(w => x.t.includes(w))).sort((a, b) => a.r - b.r || (fold(AP[a.k].n).startsWith(q) ? 0 : 1) - (fold(AP[b.k].n).startsWith(q) ? 0 : 1)).slice(0, 10).map(x => x.k);
-      on = -1; draw();
-    });
-    box.addEventListener('mousedown', e => { const d = e.target.closest('[data-k]'); if (d){ e.preventDefault(); pick(d.dataset.k); } });
-    inp.addEventListener('keydown', e => {
-      if (!rows.length) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); on = (on + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length; draw(); }
-      else if (e.key === 'Enter'){ e.preventDefault(); pick(rows[Math.max(0, on)]); }
-      else if (e.key === 'Escape') close();
-    });
-    inp.addEventListener('blur', () => setTimeout(close, 150));
-  });
-})();
+// v0.44 (App Conventions §3j, Wayne 13-Dec-2026): Departure and Destination are the GeezerGeek Pilot shared airport field
+// (ggp-airport.js from the Control Panel): code or name, one list, as in every app; the airport changes on a pick, Enter or
+// leaving the field. No AFAC airstrips (no clearances there). Without the shared field (offline?), the plain field as before.
+if (window.GGPAirport){
+  GGPAirport.attach($('dep'), { label: 'Departure airport', placeholder: $('dep').placeholder || 'KSBA', afac: false, get: () => $('dep').value,
+    set: code => { $('dep').value = code; depDirty = true; clearTimeout(apTimer); onAirportsChanged(); } });
+  GGPAirport.attach($('dest'), { label: 'Destination airport', placeholder: $('dest').placeholder || 'KSBP', afac: false, get: () => $('dest').value,
+    set: code => { $('dest').value = code; clearTimeout(apTimer); onAirportsChanged(); } });
+} else {
+  $('dep').addEventListener('input', () => { depDirty = true; clearTimeout(apTimer); apTimer = setTimeout(onAirportsChanged, 300); });
+  $('dest').addEventListener('input', () => { clearTimeout(apTimer); apTimer = setTimeout(onAirportsChanged, 300); });
+}
 $('swapBtn').addEventListener('click', () => {   // v0.31: reverse the pair; departure details refill for the new departure
   const d = $('dep').value; $('dep').value = $('dest').value; $('dest').value = d;
   clearTimeout(apTimer); depDirty = true; onAirportsChanged();
